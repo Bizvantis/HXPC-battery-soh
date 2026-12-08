@@ -101,7 +101,7 @@ def fig_coverage():
     inf = sub.pivot(index="method", columns="fold", values="inf_frac").loc[keys, ORDER]
     fig, ax = plt.subplots(figsize=(7.16, 2.15))
     from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
-    cmap = LinearSegmentedColormap.from_list("div", ["#e34948", "#f0efec", "#2a78d6"])
+    cmap = LinearSegmentedColormap.from_list("div", ["#f08f8e", "#f4f3f0", "#86b5ea"])  # light ends: dark labels stay legible
     vals = np.where(inf.values > 0.5, np.nan, cov.values)
     cmap.set_bad("#d9d8d4")
     im = ax.imshow(np.ma.masked_invalid(vals), cmap=cmap, norm=TwoSlopeNorm(vcenter=90, vmin=20, vmax=100), aspect="auto")
@@ -109,8 +109,7 @@ def fig_coverage():
         for j in range(cov.shape[1]):
             v = cov.values[i, j]
             txt = "∞" if inf.values[i, j] > 0.5 else f"{v:.0f}"
-            ax.text(j, i, txt, ha="center", va="center", fontsize=5.5,
-                    color="white" if (v < 45) else INK)
+            ax.text(j, i, txt, ha="center", va="center", fontsize=5.5, color=INK)
     ax.set_yticks(range(len(keys)), [NAMES[k] for k in keys])
     ax.set_xticks(range(len(ORDER)), ORDER, rotation=30, ha="right")
     ax.grid(False)
