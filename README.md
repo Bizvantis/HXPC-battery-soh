@@ -6,7 +6,7 @@ This repository contains the code for the paper
 
 It covers two methods:
 
-- **HX-CP** (day zero, no target labels). It computes cross-domain nonconformity scores by leaving whole domains out. A heterogeneous domain-subsample ensemble (LightGBM + MLP members) normalises the scores, and they are pooled along the domain → cell → cycle hierarchy.
+- **HX-CP** (day zero, no target labels). It computes cross-domain nonconformity scores by leaving whole domains out. A heterogeneous domain-subsample ensemble (LightGBM + MLP members) normalizes the scores, and they are pooled along the domain → cell → cycle hierarchy.
 - **HX-CP+** (in service). A shrunk anchored estimator fuses sparse capacity check-ups with model-predicted degradation. A fleet-level online quantile tracker then gives long-run coverage under arbitrary shift.
 
 Everything runs on a CPU. The experiments in the paper ran on a laptop (Ryzen 7 7730U, 16 GB RAM, no GPU).

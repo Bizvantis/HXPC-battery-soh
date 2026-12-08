@@ -1,4 +1,4 @@
-"""Tables, headline numbers (paper/numbers.tex) and statistical tests from results/metrics_*.csv."""
+"""Day-zero and in-service tables (paper/tab_day0_*.tex, paper/tab_inservice_*.tex) and statistical tests from results/metrics_*.csv."""
 import os
 
 import numpy as np
