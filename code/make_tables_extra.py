@@ -22,6 +22,11 @@ def sel(p, method, stage, L, alpha=0.1):
     return p[(p.method == method) & (p.stage == stage) & (p.L == L) & (p.alpha == alpha)].set_index("fold")
 
 
+def fp(p):
+    """p-value for a table: three decimals, or <0.001."""
+    return "$<$0.001" if p < 0.0005 else f"{p:.3f}"
+
+
 def write(name, lines):
     open(os.path.join(PAP, name), "w").write("\n".join(lines) + "\n")
 
@@ -89,7 +94,7 @@ def holm(pvals):
 def stats(p):
     """Paired tests over the 13 LODO domains with Holm correction within each family."""
     lines = [r"\setlength{\tabcolsep}{3pt}", r"\begin{tabular}{llrrrr}", r"\toprule",
-             r"Family & Comparison & $\Delta$ (\%) & wins/13 & $p$ & $p_{\mathrm{Holm}}$" + BS, r"\midrule"]
+             r"Family & Comparison & Red.\ (\%) & wins/13 & $p$ & $p_{\mathrm{Holm}}$" + BS, r"\midrule"]
     base = [("split", "Split CP"), ("cqr", "CQR"), ("qr", "LGB-QR"), ("de", "Deep ens."), ("mcd", "MC dropout"), ("gp", "GP")]
     h = sel(p, f"hxcp@{BB}", "day0", 0)
     # family A: day-0 coverage shortfall below the target (safety-relevant)
@@ -100,7 +105,7 @@ def stats(p):
         pv = wilcoxon(u1, u2).pvalue
         rows.append((f"HX-CP vs {nm}", 100 * (1 - u1.mean() / u2.mean()), int((u1 < u2).sum()), pv)); ps.append(pv)
     for (c, d, w, pv), pa in zip(rows, holm(ps)):
-        lines.append(f"Day 0, shortfall & {c} & {d:.1f} & {w} & {pv:.3f} & {pa:.3f}" + BS)
+        lines.append(f"Day 0, shortfall & {c} & {d:.1f} & {w} & {fp(pv)} & {fp(pa)}" + BS)
     lines.append(r"\midrule")
     # family B: day-0 interval score
     rows, ps = [], []
@@ -109,11 +114,11 @@ def stats(p):
         pv = wilcoxon(h["winkler"], b).pvalue
         rows.append((f"HX-CP vs {nm}", 100 * (1 - h["winkler"].mean() / b.mean()), int((h["winkler"] < b).sum()), pv)); ps.append(pv)
     for (c, d, w, pv), pa in zip(rows, holm(ps)):
-        lines.append(f"Day 0, IS & {c} & {d:.1f} & {w} & {pv:.3f} & {pa:.3f}" + BS)
+        lines.append(f"Day 0, IS & {c} & {d:.1f} & {w} & {fp(pv)} & {fp(pa)}" + BS)
     keys = [f"hxcp@{BB}"] + [k for k, _ in base]
     piv = pd.concat([sel(p, k, "day0", 0)["winkler"].rename(k) for k in keys], axis=1)
     fr = friedmanchisquare(*[piv[k] for k in keys])
-    lines.append(f"Day 0, IS & Friedman (7 methods) & & & {fr.pvalue:.3f} &" + BS)
+    lines.append(f"Day 0, IS & Friedman (7 methods) & & & {fp(fr.pvalue)} &" + BS)
     lines.append(r"\midrule")
     # family C: in-service interval score
     rows, ps = [], []
@@ -124,7 +129,7 @@ def stats(p):
             pv = wilcoxon(o, b).pvalue
             rows.append((f"$L={L}$: HX-CP+ vs {nm}", 100 * (1 - o.mean() / b.mean()), int((o < b).sum()), pv)); ps.append(pv)
     for (c, d, w, pv), pa in zip(rows, holm(ps)):
-        lines.append(f"In service, IS & {c} & {d:.1f} & {w} & {pv:.3f} & {pa:.3f}" + BS)
+        lines.append(f"In service, IS & {c} & {d:.1f} & {w} & {fp(pv)} & {fp(pa)}" + BS)
     lines += [r"\bottomrule", r"\end{tabular}"]
     write("tab_stats.tex", lines)
 
@@ -160,7 +165,7 @@ def backbone(p):
 def lodso():
     p = pdm("lodso")
     meths = [("split", "day0", 0, "Split CP"), ("cqr", "day0", 0, "CQR"), ("gp", "day0", 0, "GP"),
-             ("mcd", "day0", 0, "MC dropout"), (f"hxcp@dse", "day0", 0, "HX-CP (DSE)"), (f"hxcp@{BB}", "day0", 0, "HX-CP (HDSE)"),
+             ("de", "day0", 0, "Deep ensemble"), ("mcd", "day0", 0, "MC dropout"), (f"hxcp@dse", "day0", 0, "HX-CP (DSE)"), (f"hxcp@{BB}", "day0", 0, "HX-CP (HDSE)"),
              ("aci_split", "inservice", 100, "ACI"), ("persist_online", "inservice", 100, "Persist.+online"),
              ("hxcp+@dse", "inservice", 100, "HX-CP+ (DSE)"), (f"hxcp+@{BB}", "inservice", 100, "HX-CP+ (HDSE)")]
     folds = ["XJTU", "TJU", "HUST", "MIT"]
@@ -183,7 +188,7 @@ def lodso():
 def leakage():
     r = pd.read_csv(os.path.join(RES, "leakage.csv"))
     g = r.groupby(["variant", "domain"])[["mape", "rmse"]].mean().groupby("variant").agg(["mean", "std"])
-    order = [("leaky (Wang 2024 preprocessing)", "Whole-life min--max + $3\\sigma$ filter (PINN study)", "no"),
+    order = [("leaky (Wang 2024 preprocessing)", "Whole-life min--max + three-sigma filter (PINN study)", "no"),
              ("causal, absolute SOH", "Causal features, absolute SOH", "yes"),
              ("causal, commissioning-referenced", "Causal features, $\\Delta$SOH (ours)", "yes")]
     lines = [r"\setlength{\tabcolsep}{3pt}", r"\begin{tabular}{p{3.4cm}crr}", r"\toprule",

@@ -83,7 +83,7 @@ def fig_data():
 # ----------------------------------------------------------------------------- result figures
 BB = os.environ.get("MAIN_BACKBONE", "hdse")
 NAMES = {"split": "Split CP", "wcp": "Weighted CP", "cqr": "CQR", "qr": "LGB-QR", "de": "Deep ens.",
-         "mcd": "MC dropout", "gp": "GP", f"xd@{BB}": "XD-CP (abl.)", f"hxcp@{BB}": "HX-CP (ours)",
+         "mcd": "MC dropout", "gp": "GP", f"xd@{BB}": "XD-CP, hier. (abl.)", f"hxcp@{BB}": "HX-CP (ours)",
          "aci_split": "ACI", "persist_online": "Persistence+online", f"hxcp+@{BB}": "HX-CP+ (ours)"}
 
 
@@ -108,9 +108,9 @@ def fig_coverage():
     for i in range(cov.shape[0]):
         for j in range(cov.shape[1]):
             v = cov.values[i, j]
-            txt = "∞" if inf.values[i, j] > 0.5 else f"{v:.0f}"
-            ax.text(j, i, txt, ha="center", va="center", fontsize=5.5, color=INK)
-    ax.set_yticks(range(len(keys)), [NAMES[k] for k in keys])
+            ax.text(j, i, f"{v:.0f}", ha="center", va="center", fontsize=6, color=INK)
+    # weighted CP: coverage is shown, but its intervals are infinite (gray cells)
+    ax.set_yticks(range(len(keys)), [NAMES[k] + (" (width ∞)" if k == "wcp" else "") for k in keys])
     ax.set_xticks(range(len(ORDER)), ORDER, rotation=30, ha="right")
     ax.grid(False)
     for s in ax.spines.values():
@@ -192,7 +192,7 @@ def _save(fig, name):
 def fig_extra():
     """(a) calibration across alpha, (b) coverage by life stage, (c) label efficiency, (d) online threshold."""
     p = _pdm()
-    fig, axes = plt.subplots(1, 4, figsize=(7.16, 1.75))
+    fig, axes = plt.subplots(1, 4, figsize=(7.16, 2.1))
     # (a) empirical vs nominal coverage
     ax = axes[0]
     series = [("split", "day0", 0, C["orange"], "--", "Split CP (d0)"), ("gp", "day0", 0, C["yellow"], ":", "GP (d0)"),
@@ -206,8 +206,9 @@ def fig_extra():
     ax.set_xlabel("nominal coverage (%)")
     ax.set_ylabel("empirical coverage (%)")
     ax.set_title("(a) calibration", pad=2)
-    ax.set_ylim(50, 108)
-    ax.legend(frameon=False, fontsize=4.6, loc="upper left", ncol=2, columnspacing=0.5, handlelength=1.2)
+    ax.set_ylim(50, 119)
+    ax.set_yticks(range(50, 101, 10))
+    ax.legend(frameon=False, fontsize=6, loc="upper left", ncol=2, columnspacing=0.5, handlelength=1.4)
     # (b) life stage
     ax = axes[1]
     ls_ = pd.read_csv(os.path.join(RES, "life_stage.csv")).groupby(["method", "stage", "fold"]).mean(numeric_only=True)
@@ -219,7 +220,7 @@ def fig_extra():
     ax.set_xticks(range(3), ["early", "mid", "late"])
     ax.set_ylabel("coverage (%)")
     ax.set_title("(b) life stage", pad=2)
-    ax.legend(frameon=False, fontsize=5, loc="lower left")
+    ax.legend(frameon=False, fontsize=6, loc="lower left")
     # (c) label efficiency: interval score vs labelled cycles per domain
     ax = axes[2]
     lb = pd.read_csv(os.path.join(RES, "label_budget.csv")).groupby("setting").labels_per_domain.mean()
@@ -229,7 +230,7 @@ def fig_extra():
         ys.append(p[(p.method == f"hxcp+@{BB}") & (p.stage == "inservice") & (p.L == L) & (p.alpha == 0.1)].winkler.mean())
     ax.plot(xs, ys, color=C["blue"], marker="o", ms=3, label="HX-CP+ (check-ups)")
     for L, x, y in zip((200, 100, 50, 25), xs, ys):
-        ax.annotate(f"L={L}", (x, y), fontsize=5, xytext=(2, 3), textcoords="offset points", color=INK2)
+        ax.annotate(f"L={L}", (x, y), fontsize=6, xytext=(2, 3), textcoords="offset points", color=INK2)
     xs2, ys2 = [], []
     for m in (1, 2, 3, 5):
         xs2.append(lb[f"recal m={m}"])
@@ -239,19 +240,20 @@ def fig_extra():
     ax.set_xlabel("labeled cycles per domain")
     ax.set_ylabel("interval score (pp)")
     ax.set_title("(c) label efficiency", pad=2)
-    ax.legend(frameon=False, fontsize=5, loc="upper left", bbox_to_anchor=(0.0, 0.93))
+    ax.legend(frameon=False, fontsize=6, loc="upper left", bbox_to_anchor=(0.0, 0.93))
     # (d) online threshold trajectories
     ax = axes[3]
     qt = pd.read_pickle(os.path.join(RES, "q_traj.pkl"))
     for q, col in zip(qt, [C["aqua"], C["orange"], C["violet"], C["blue"]]):
         ax.plot(np.arange(len(q["q"])) / max(len(q["q"]) - 1, 1), q["q"] / q["q0"], color=col, lw=0.9,
-                label=f"{q['fold']} (N={q['n']})")
+                label=f"{q['fold']} ({q['n']})")
     ax.axhline(1, color=INK2, lw=0.6, ls=":")
     ax.set_xlabel("fraction of fleet check-ups")
     ax.set_ylabel("$q/q_0$")
     ax.set_title("(d) online threshold", pad=2)
-    ax.set_ylim(0.15, 2.0)
-    ax.legend(frameon=False, fontsize=4.8, loc="upper center", ncol=2, columnspacing=0.6, handlelength=1.2)
+    ax.set_ylim(0.15, 2.3)
+    ax.set_yticks([0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75])
+    ax.legend(frameon=False, fontsize=6, loc="upper center", ncol=2, columnspacing=0.6, handlelength=1.4)
     fig.tight_layout(pad=0.3, w_pad=0.6)
     _save(fig, "fig_extra")
 
